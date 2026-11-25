@@ -1,7 +1,7 @@
-// The admin page: everything checked out, the full history, and how the Excel file and the ticket
-// list are doing.
+// The admin page: everything checked out, the full history, how the Excel file and the ticket list
+// are doing, and making tickets.txt again for any dates.
 
-import { api, clockTime, el, emptyState, formatDate, matchesSearch, showLocation, showToast } from './common.js';
+import { api, clockTime, confirmDialog, el, emptyState, formatDate, matchesSearch, showLocation, showToast } from './common.js';
 
 const REFRESH_MS = 30_000;
 // Rows shown at once. The history keeps growing, and drawing all of it every refresh would freeze
@@ -249,6 +249,44 @@ document.getElementById('btn-save').addEventListener('click', async (event) => {
 
 document.getElementById('btn-download').addEventListener('click', () => showToast('Downloading Excel file…', 'info'));
 document.getElementById('btn-refresh').addEventListener('click', loadAll);
+
+// ---------- Recreate tickets.txt ----------
+
+const ticketsForm = document.getElementById('tickets-form');
+const ticketsButton = document.getElementById('btn-tickets');
+const askToReplace = confirmDialog(document.getElementById('tickets-dialog'),
+  document.getElementById('tickets-confirm'), document.getElementById('tickets-cancel'));
+
+// Both dates start as today (YYYY-MM-DD, this computer's time).
+const today = new Date().toLocaleDateString('en-CA');
+document.getElementById('t-start').value = today;
+document.getElementById('t-end').value = today;
+
+ticketsForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const details = Object.fromEntries(new FormData(ticketsForm));
+  if (details.end < details.start) {
+    showToast('The end date must be on or after the start date.', 'error');
+    return;
+  }
+  const dates = details.start === details.end ? `on ${details.start}` : `from ${details.start} to ${details.end}`;
+  document.getElementById('tickets-details').replaceChildren(
+    el('p', { className: 'dialog-text' }, `A ticket for every item returned ${dates}, assigned to ${details.rso.trim()}.`),
+    el('p', { className: 'dialog-text' }, 'This replaces the tickets.txt in the server folder. Make sure its tickets have been filed first.'));
+  if (!(await askToReplace())) return;
+
+  ticketsButton.disabled = true;
+  ticketsButton.replaceChildren(el('span', { className: 'spinner' }));
+  try {
+    const { message } = await api('/api/tickets/recreate', { method: 'POST', body: details });
+    showToast(message, 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    ticketsButton.disabled = false;
+    ticketsButton.textContent = 'Make tickets.txt';
+  }
+});
 
 showLocation();
 loadAll();

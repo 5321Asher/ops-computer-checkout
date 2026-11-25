@@ -79,6 +79,7 @@ function Format-TicketTime($value) {
     return $time.ToLocalTime().ToString('yyyy-MM-dd h:mm tt', [System.Globalization.CultureInfo]::InvariantCulture)
 }
 
+# The admin page can also make tickets.txt (ticketsText in lib/tickets.js): keep the two the same.
 function Format-Ticket($ticket, $rsoName) {
     return @(
         "Please assign ticket to JC -> MAG DISTRIBUTED SUPPORT -> JUS MAG CS RSO TORONTO -> $rsoName."

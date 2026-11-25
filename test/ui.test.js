@@ -1,6 +1,7 @@
 // The two pages in a real (headless) browser. Skipped if Chrome, Chromium or Edge isn't installed.
 
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { findBrowser, launchBrowser } from './browser.js';
 import { startApp } from './helpers.js';
@@ -229,6 +230,42 @@ test('long tables are shown a page at a time', { skip }, async () => {
 
   // A table that fits on one page has no Prev and Next.
   assert.equal(await page.eval('document.getElementById("daily-pager").hidden'), true);
+});
+
+test('tickets.txt can be made again from the admin page, after asking first', { skip }, async () => {
+  const ticketsDialogOpen = 'document.getElementById("tickets-dialog").open';
+  // Both dates start as today.
+  const today = await page.eval('new Date().toLocaleDateString("en-CA")');
+  assert.equal(await page.eval('document.getElementById("t-start").value'), today);
+  assert.equal(await page.eval('document.getElementById("t-end").value'), today);
+  await page.type('#t-rso', 'Sam Lee');
+
+  // Cancel leaves the server folder alone.
+  await page.click('#btn-tickets');
+  await page.waitFor(ticketsDialogOpen);
+  assert.equal(await page.eval('document.getElementById("tickets-details").innerText'),
+    `A ticket for every item returned on ${today}, assigned to Sam Lee.\n\nThis replaces the tickets.txt in the server folder. Make sure its tickets have been filed first.`);
+  assert.equal(await page.eval('document.activeElement.id'), 'tickets-cancel');
+  await page.click('#tickets-cancel');
+  await page.waitFor(`!${ticketsDialogOpen}`);
+  assert.equal(existsSync(app.ticketsTxtPath), false);
+
+  await page.click('#btn-tickets');
+  await page.waitFor(ticketsDialogOpen);
+  await page.click('#tickets-confirm');
+  await page.waitFor('document.getElementById("toast").textContent.includes("written to")');
+  const returnedToday = (await (await app.get('/api/history')).json()).length;
+  assert.equal(await page.text('#toast'), `${returnedToday} ticket(s) written to ${app.ticketsTxtPath}`);
+  const text = readFileSync(app.ticketsTxtPath, 'utf8');
+  assert.equal(text.match(/^Machine Name: /gm).length, returnedToday);
+  assert.ok(text.startsWith('Please assign ticket to JC -> MAG DISTRIBUTED SUPPORT -> JUS MAG CS RSO TORONTO -> Sam Lee.\r\n'));
+
+  // An end date before the start date is caught before asking.
+  await page.eval('document.getElementById("t-start").value = "2026-11-20"; document.getElementById("t-end").value = "2026-11-19"');
+  await page.click('#btn-tickets');
+  await page.waitFor('document.getElementById("toast").className.includes("error")');
+  assert.equal(await page.text('#toast'), 'The end date must be on or after the start date.');
+  assert.equal(await page.eval(ticketsDialogOpen), false);
 });
 
 test('the pages ran without errors or blocked content', { skip }, () => {

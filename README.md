@@ -25,7 +25,7 @@ C:\equipment_checkout\          this repository, cloned onto the location's comp
   checkouts.xlsx                the Excel copy
   ticketList.json               tickets waiting to be made
   createTickets.ps1             RSOs run this to make tickets.txt
-  tickets.txt                   the last tickets made (createTickets.ps1 writes it)
+  tickets.txt                   the last tickets made (createTickets.ps1, or the admin page, writes it)
 ```
 
 The program puts the three files in the server folder itself, so there's nothing to copy to the server by hand. Each location needs its own server folder: two locations sharing one would overwrite each other's Excel copy.
@@ -84,6 +84,7 @@ Double-click **`start.cmd`** in the program's folder. It starts the program and 
   - **Notes:** click the Note cell of any item, checked out or returned, to add or change its note (e.g. `charger included`, `screen cracked`). Enter or clicking elsewhere saves it, Escape cancels, and clearing the text removes it. A note on a checked-out item goes into the history when it's returned. Notes are in the Excel copy, but not in tickets.
   - **Save Excel** writes the Excel copy to the server now.
   - **Download Excel** saves a copy to the browser's downloads folder.
+  - **Recreate tickets.txt** writes `tickets.txt` on the server again for any dates (see [Making tickets.txt again](#making-ticketstxt-again)).
 
 Only this computer can use the program. It doesn't answer other computers, and other websites open in the browser can't use it.
 
@@ -129,6 +130,16 @@ Resolution: Equipment returned at 2026-11-17 2:05 PM
 Times are local, and the same on every PowerShell version. The program and the script take turns with the list using a lock file (`ticketList.json.lock`, there only for the moment either one is changing the list), so a return made while the script runs is never lost. A lock left over from a crash is cleared after 2 minutes.
 
 The program copies `createTickets.ps1` from its own folder to the server each time it starts, replacing the server's copy if it's different. To change the script, change it in the repository, not on the server.
+
+### Making tickets.txt again
+
+If tickets were lost (e.g. the network share was lost, or `tickets.txt` was overwritten before they were filed), make them again from the records on the admin page, under **Recreate tickets.txt**:
+
+1. Pick the **Start date** and **End date** (both start as today). Every item returned from the start of the start date to the end of the end date gets a ticket, oldest first.
+2. Enter the **RSO name** the tickets are assigned to.
+3. Click **Make tickets.txt**. It asks to confirm, since it replaces the `tickets.txt` in the server folder.
+
+The tickets are in exactly the same format as `createTickets.ps1` makes. If no items were returned in those dates, `tickets.txt` is left as it was. The ticket list (`ticketList.json`) isn't changed, so tickets still in it come out again the next time `createTickets.ps1` runs: don't file those twice.
 
 ## Settings (`config.json`)
 
@@ -187,4 +198,5 @@ All replies are JSON (except the download). Changes must be sent as JSON from th
 | GET | `/api/history` | Every returned item, most recent first |
 | GET | `/api/status` | The location, the server folder, and how the Excel copy and ticket list are doing |
 | POST | `/api/excel/save` | Write the Excel copy now |
+| POST | `/api/tickets/recreate` | Write `tickets.txt` in the server folder for every item returned `{ start, end }` (`YYYY-MM-DD`, both days included), assigned to `{ rso }` |
 | GET | `/api/export` | Download the records as an Excel file |

@@ -64,6 +64,31 @@
 
             <section class="table-section">
                 <div class="section-header">
+                    <h2 class="section-label">Recreate tickets.txt</h2>
+                    <div class="section-divider"></div>
+                </div>
+                <p class="section-help">
+                    Writes tickets.txt in the server folder again, with a ticket for every item returned from the start date to the end date, e.g. if tickets were lost with the network share. It replaces the tickets.txt there, and doesn't change the ticket list.
+                </p>
+                <form class="checkout-form tickets-form" id="tickets-form">
+                    <div class="field">
+                        <label for="t-start">Start date</label>
+                        <input type="date" id="t-start" name="start" required />
+                    </div>
+                    <div class="field">
+                        <label for="t-end">End date</label>
+                        <input type="date" id="t-end" name="end" required />
+                    </div>
+                    <div class="field">
+                        <label for="t-rso">RSO name</label>
+                        <input type="text" id="t-rso" name="rso" placeholder="John Smith" autocomplete="off" maxlength="100" required />
+                    </div>
+                    <button class="btn-checkout" type="submit" id="btn-tickets">Make tickets.txt</button>
+                </form>
+            </section>
+
+            <section class="table-section">
+                <div class="section-header">
                     <h2 class="section-label">Daily — Currently Checked Out</h2>
                     <div class="section-divider"></div>
                     <span class="section-label count-active" id="daily-count">0 active</span>
@@ -141,6 +166,17 @@
                 </div>
             </section>
         </main>
+
+        <dialog class="confirm-dialog" id="tickets-dialog" aria-labelledby="tickets-title" aria-describedby="tickets-details">
+            <div class="dialog-box">
+                <h2 class="section-label" id="tickets-title">Replace tickets.txt?</h2>
+                <div class="dialog-details" id="tickets-details"></div>
+                <div class="dialog-actions">
+                    <button class="btn-cancel" type="button" id="tickets-cancel" autofocus>Cancel</button>
+                    <button class="btn-confirm" type="button" id="tickets-confirm">Replace</button>
+                </div>
+            </div>
+        </dialog>
 
         <div id="toast" role="status" aria-live="polite"></div>
     </body>

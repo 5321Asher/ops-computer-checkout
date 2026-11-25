@@ -576,6 +576,11 @@ main {
     border-bottom: 1px solid var(--border);
 }
 
+.dialog-text {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
 .dialog-actions {
     display: flex;
     justify-content: flex-end;
@@ -777,6 +782,25 @@ main {
 
 .file-status .problem {
     color: var(--danger);
+}
+
+/* ─── ADMIN: RECREATE TICKETS.TXT ─── */
+/* The form has the checkout form's look (.checkout-form, .field, .btn-checkout). */
+.section-help {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 760px;
+    margin-bottom: 14px;
+}
+
+.tickets-form {
+    margin-bottom: 0;
+}
+
+/* Date boxes are a little taller than text boxes: make them all as tall as the button. */
+.tickets-form .field input {
+    height: 38px;
 }
 
 /* ─── ADMIN: TABLES ─── */

@@ -1,6 +1,6 @@
 // The checkout page: check items out, and return the ones that are out.
 
-import { api, clockTime, el, emptyState, formatDate, matchesSearch, showLocation, showToast } from './common.js';
+import { api, clockTime, confirmDialog, el, emptyState, formatDate, matchesSearch, showLocation, showToast } from './common.js';
 
 const REFRESH_MS = 30_000;
 
@@ -73,36 +73,14 @@ function card(item) {
 }
 
 // Asks before returning an item, since a return can't be undone. Resolves true for Return; Cancel,
-// Escape or clicking outside the box resolve false. Cancel has the focus, so Enter doesn't return.
-let settle = null; // resolves the open dialog's question; null once it's answered
+// Escape or clicking outside the box resolve false.
+const askToReturn = confirmDialog(dialog, document.getElementById('return-confirm'), document.getElementById('return-cancel'));
 
 function confirmReturn(item) {
   document.getElementById('return-name').textContent = item.name ?? '';
   document.getElementById('return-details').replaceChildren(...details(item));
-  settle?.(false); // closed with Escape, but the close event hasn't arrived yet
-  dialog.showModal();
-  return new Promise((resolve) => { settle = resolve; });
+  return askToReturn();
 }
-
-// Answers the question once, however the dialog was closed.
-function answer(confirmed) {
-  const resolve = settle;
-  settle = null;
-  dialog.close();
-  resolve?.(confirmed);
-}
-
-document.getElementById('return-confirm').addEventListener('click', () => answer(true));
-document.getElementById('return-cancel').addEventListener('click', () => answer(false));
-// The box fills the dialog, so a click on the dialog itself is a click on the backdrop around it.
-dialog.addEventListener('click', (event) => {
-  if (event.target === dialog) answer(false);
-});
-// Escape. The browser reports a close some time later, possibly after the dialog has been opened
-// again for another return; that close isn't this one's, so it's ignored.
-dialog.addEventListener('close', () => {
-  if (!dialog.open) answer(false);
-});
 
 async function returnItem(item, node, button) {
   button.disabled = true;

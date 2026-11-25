@@ -31,6 +31,40 @@ export function emptyState(symbol, message) {
   return el('div', { className: 'empty-state' }, el('span', { className: 'big' }, symbol), message);
 }
 
+// Sets up a <dialog class="confirm-dialog"> that asks before doing something that can't be undone.
+// Returns ask(), which opens it and resolves true for the confirm button; the cancel button,
+// Escape or clicking outside the box resolve false. Give the cancel button autofocus, so Enter
+// doesn't confirm.
+export function confirmDialog(dialog, confirmButton, cancelButton) {
+  let settle = null; // resolves the open dialog's question; null once it's answered
+
+  // Answers the question once, however the dialog was closed.
+  function answer(confirmed) {
+    const resolve = settle;
+    settle = null;
+    dialog.close();
+    resolve?.(confirmed);
+  }
+
+  confirmButton.addEventListener('click', () => answer(true));
+  cancelButton.addEventListener('click', () => answer(false));
+  // The box fills the dialog, so a click on the dialog itself is a click on the backdrop around it.
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) answer(false);
+  });
+  // Escape. The browser reports a close some time later, possibly after the dialog has been opened
+  // again for another question; that close isn't this one's, so it's ignored.
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) answer(false);
+  });
+
+  return function ask() {
+    settle?.(false); // closed with Escape, but the close event hasn't arrived yet
+    dialog.showModal();
+    return new Promise((resolve) => { settle = resolve; });
+  };
+}
+
 let toastTimer;
 export function showToast(message, type = 'success') {
   const toast = document.getElementById('toast');
