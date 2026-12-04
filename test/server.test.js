@@ -61,12 +61,12 @@ test('it starts, saves to the server folder, serves the pages, and stops cleanly
   await waitFor(() => output().includes('Keep this window open'), { message: 'start-up', timeout: 10_000 });
   assert.match(output(), /running for Test Location/);
   assert.match(output(), new RegExp(`http://localhost:${port}`));
-  assert.ok(output().includes(`ticket list and createTickets.ps1 are saved in ${server}`));
+  assert.ok(output().includes(`Excel copy and ticket list are saved in ${server}`));
 
   const page = await fetch(`http://localhost:${port}/`);
   assert.equal(page.status, 200);
-  await waitFor(() => existsSync(join(server, 'checkouts.xlsx')) && existsSync(join(server, 'createTickets.ps1')),
-    { message: 'the Excel copy and createTickets.ps1' });
+  await waitFor(() => existsSync(join(server, 'checkouts.xlsx')), { message: 'the Excel copy' });
+  assert.ok(!existsSync(join(server, 'createTickets.ps1')));
   assert.ok(existsSync(join(home, 'checkouts.db')));
   assert.ok(!existsSync(join(home, 'checkouts.xlsx')));
 

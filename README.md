@@ -3,11 +3,11 @@
 
 Check equipment in and out at a location. Each location runs the program on one computer, which keeps the records there in a SQLite database (`checkouts.db`), so it works even when the network is down.
 
-It also keeps three files in the location's folder on the server, which is everything the RSOs need:
+The location's folder on the server holds everything the RSOs need:
 
 - **`checkouts.xlsx`**: an Excel copy of every record, updated after every change.
 - **`ticketList.json`**: a ticket for every returned item.
-- **`createTickets.ps1`**: RSOs run it to turn the ticket list into `tickets.txt`.
+- **`createTickets.ps1`**: RSOs copy it to their computer and run it there to turn the ticket list into `tickets.txt`. Setup puts it there once.
 
 ## How it's laid out
 
@@ -20,15 +20,15 @@ C:\equipment_checkout\          this repository, cloned onto the location's comp
   pending-tickets.json          tickets waiting to be added to the ticket list on the server
   server.js, lib\, public\, ... the program itself
 
-\\jus00adc1140\library\Scripts\equipment_checkout_v2\46-water-street\
+\\jus00adc1140\RSO_ComputerCheckouts\46-water-street\
                                 the location's server folder
   checkouts.xlsx                the Excel copy
   ticketList.json               tickets waiting to be made
-  createTickets.ps1             RSOs run this to make tickets.txt
-  tickets.txt                   the last tickets made (createTickets.ps1, or the admin page, writes it)
+  createTickets.ps1             RSOs copy this to their computer to make tickets.txt (setup puts it here)
+  tickets.txt                   only when the admin page makes it (see Making tickets.txt again)
 ```
 
-The program puts the three files in the server folder itself, so there's nothing to copy to the server by hand. Each location needs its own server folder: two locations sharing one would overwrite each other's Excel copy.
+The program keeps the Excel copy and the ticket list in the server folder itself. `setup.ps1` puts `createTickets.ps1` there once, and nothing replaces it after that. Each location needs its own server folder: two locations sharing one would overwrite each other's Excel copy.
 
 ## What you need
 
@@ -36,7 +36,7 @@ On the location's computer:
 
 - [Node.js](https://nodejs.org), version 22.13 or newer (the current LTS is best; npm comes with it).
 - Git, to clone the repository (or download the ZIP from GitHub and unzip it).
-- Global Connect during setup, so npm can download the program's modules. After that, the program runs without it; it just can't update the server folder until the server can be reached.
+- GlobalProtect connected to Canada East during setup, so npm can download the program's modules. After that, the program runs without it; it just can't update the server folder until the server can be reached.
 
 ## Setting up a location
 
@@ -44,14 +44,15 @@ On the location's computer:
    ```
    git clone https://github.com/5321Asher/ops-computer-checkout.git C:\equipment_checkout
    ```
-2. Connect to Global Connect, then right-click **`setup.ps1`** in that folder and choose **Run with PowerShell**. It asks for:
+2. Connect GlobalProtect (Canada East), then right-click **`setup.ps1`** in that folder and choose **Run with PowerShell**. It asks for:
    - the location's name, e.g. `46 Water Street`, shown at the top of the pages;
-   - the location's server folder, e.g. `\\jus00adc1140\library\Scripts\equipment_checkout_v2\46-water-street`. Use the full `\\server\share\...` path, so it works even where the share isn't mapped to a drive letter. If the folder doesn't exist yet, setup offers to create it.
+   - the location's server folder, e.g. `\\jus00adc1140\RSO_ComputerCheckouts\46-water-street`. Use the full `\\server\share\...` path, so it works even where the share isn't mapped to a drive letter. If the folder doesn't exist yet, setup offers to create it.
 
-   It saves both in `config.json`, then installs the program's modules with `npm ci` (like `npm install`, but exactly the versions in `package-lock.json`).
-3. Start it: double-click **`start.cmd`**, or run `npm start` in the folder.
+   It saves both in `config.json`, copies `createTickets.ps1` to the server folder if it isn't there yet, then installs the program's modules with `npm ci` (like `npm install`, but exactly the versions in `package-lock.json`).
+3. Open `createTickets.ps1` in the server folder in Notepad, and fill in `$ServerFolder` at the top with the server folder's full path **as the RSOs' computers reach it** (it can be different from the path the location's computer uses), e.g. `$ServerFolder = '\\jus00adc1140\RSO_ComputerCheckouts\46-water-street'`. Save it.
+4. Start it: run **`npm start`** in the folder (type `cmd` in the folder's address bar in File Explorer and press Enter to open a Command Prompt there), then Ctrl+click the http://localhost:3000 link it prints to open the program in the browser. Double-clicking `start.cmd` also works, and opens the browser for you.
 
-Run setup again any time to change the name or the server folder. It never touches the records.
+Run setup again any time to change the name or the server folder. It never touches the records, or a `createTickets.ps1` that's already in the server folder.
 
 ### Updating a location
 
@@ -61,7 +62,7 @@ Close the program, then in its folder:
 git pull
 ```
 
-Run `setup.ps1` again (press Enter to keep each answer) to update the modules, then start the program. The records, `config.json` and the tickets waiting to be sent are never in git, so a pull never touches them. When the program starts, it replaces `createTickets.ps1` on the server with the new version.
+Run `setup.ps1` again (press Enter to keep each answer) to update the modules, then start the program. The records, `config.json` and the tickets waiting to be sent are never in git, so a pull never touches them. `createTickets.ps1` on the server is never replaced: if the update changed it, replace the server's copy with the new one by hand and fill in `$ServerFolder` again.
 
 ### Upgrading from the first version
 
@@ -69,14 +70,14 @@ The database is unchanged, so the old records carry straight over: after setup, 
 
 The first version kept its files on the share in `\\jus00adc1140\library\Scripts\equipment_checkout_v2\`. Either:
 
-- **Use that folder as the location's server folder** (only one location can). The tickets already in its `ticketList.json` are kept, the Excel copy's two record sheets are rebuilt (any other sheets are kept), and `createTickets.ps1` is replaced with the new one, which writes `tickets.txt` in the same format.
+- **Use that folder as the location's server folder** (only one location can). The tickets already in its `ticketList.json` are kept, the Excel copy's two record sheets are rebuilt (any other sheets are kept), and the new `createTickets.ps1` writes `tickets.txt` in the same format. Delete the old `createTickets.ps1` there before running setup, so setup puts the new one in its place, then fill in its `$ServerFolder`.
 - **Or use a new folder.** First turn any tickets left in the old `ticketList.json` into tickets with the old `createTickets.ps1`.
 
-The old version was opened as `index.html` from a folder. The new one is opened at **http://localhost:3000**; `start.cmd` opens it for you.
+The old version was opened as `index.html` from a folder. The new one is opened at **http://localhost:3000**.
 
 ## Daily use
 
-Double-click **`start.cmd`** in the program's folder. It starts the program and opens http://localhost:3000. Keep its window open while the program is in use; closing the window stops it.
+In the program's folder, run **`npm start`** (type `cmd` in the folder's address bar in File Explorer, press Enter, then type `npm start`), then Ctrl+click the http://localhost:3000 link it prints. Keep its window open while the program is in use; closing the window stops it. Double-clicking `start.cmd` does the same, and opens the browser for you.
 
 - **Checkout page** (`/`): check items out (customer, asset, location), and search and return the ones that are out. The items out are listed newest first, each card showing the customer's name with the asset, location and time below it. The asset can be anything; it's saved in capitals, and a `CSD` on the end is removed. **Return** asks to confirm first, showing the item, since a return can't be undone: Cancel, Escape or clicking outside the box leaves it checked out.
 - **Admin page** (`/admin.html`): everything checked out, the full history, today's numbers, and how the Excel file and ticket list on the server are doing.
@@ -117,7 +118,9 @@ Each ticket is saved on the computer first (`pending-tickets.json`) and then add
 
 ### Making tickets (`createTickets.ps1`)
 
-RSOs right-click `createTickets.ps1` in the location's server folder and choose **Run with PowerShell**. It asks to confirm, asks for their name, and writes every ticket to `tickets.txt` next to it, in the same format as before, then empties the list. Make sure the tickets in the old `tickets.txt` have been filed first.
+Scripts can't be run from the server, so RSOs copy `createTickets.ps1` from the location's server folder to their own computer (e.g. the desktop), then right-click the copy and choose **Run with PowerShell**. It reads `ticketList.json` from the server folder written in `$ServerFolder` at its top, asks to confirm, asks for their name, and writes every ticket to `tickets.txt` next to the copy on their computer, in the same format as before, then empties the list on the server. Make sure the tickets in the old `tickets.txt` have been filed first.
+
+If `$ServerFolder` hasn't been filled in, or the folder can't be reached, it says so and changes nothing.
 
 ```
 Please assign ticket to JC -> MAG DISTRIBUTED SUPPORT -> JUS MAG CS RSO TORONTO -> <RSO name>.
@@ -129,7 +132,7 @@ Resolution: Equipment returned at 2026-11-17 2:05 PM
 
 Times are local, and the same on every PowerShell version. The program and the script take turns with the list using a lock file (`ticketList.json.lock`, there only for the moment either one is changing the list), so a return made while the script runs is never lost. A lock left over from a crash is cleared after 2 minutes.
 
-The program copies `createTickets.ps1` from its own folder to the server each time it starts, replacing the server's copy if it's different. To change the script, change it in the repository, not on the server.
+`setup.ps1` copies `createTickets.ps1` to the server folder only if it isn't there, and the program never touches it, so the filled-in `$ServerFolder` is kept. To change the script, change it in the repository, then replace the server's copy by hand and fill in `$ServerFolder` again. RSOs who kept a copy on their computer should copy the new one.
 
 ### Making tickets.txt again
 
@@ -148,14 +151,14 @@ The tickets are in exactly the same format as `createTickets.ps1` makes. If no i
 ```json
 {
     "location": "46 Water Street",
-    "serverFolder": "\\\\jus00adc1140\\library\\Scripts\\equipment_checkout_v2\\46-water-street"
+    "serverFolder": "\\\\jus00adc1140\\RSO_ComputerCheckouts\\46-water-street"
 }
 ```
 
 - `location` is shown at the top of the pages.
-- `serverFolder` is where the Excel copy, ticket list and `createTickets.ps1` go. In JSON, each `\` is written `\\`.
+- `serverFolder` is where the Excel copy and ticket list go, and where setup puts `createTickets.ps1`. In JSON, each `\` is written `\\`.
 
-Without `serverFolder` (or without `config.json`) the program still runs, but keeps those three files in its own folder; the window says so when it starts. That's handy for trying the program out.
+Without `serverFolder` (or without `config.json`) the program still runs, but keeps the Excel copy and ticket list in its own folder; the window says so when it starts. That's handy for trying the program out.
 
 ## Utilities
 
@@ -173,8 +176,8 @@ lib/background.js    retries writes to the server folder until they work
 lib/files.js         safe file writes and the lock file
 lib/config.js        reads config.json
 public/              the two pages (plain HTML, CSS and JavaScript modules)
-setup.ps1            sets up a location
-createTickets.ps1    the program copies it to the server folder
+setup.ps1            sets up a location, and copies createTickets.ps1 to the server folder once
+createTickets.ps1    RSOs run a copy of it on their computers
 scripts/clear-db.js
 test/                tests (node:test)
 ```

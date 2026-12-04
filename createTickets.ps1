@@ -1,18 +1,26 @@
-# Turns the ticket list (ticketList.json) into tickets.txt, ready to file, then empties the list.
-# The checkout program keeps a copy in the location's server folder, next to the list: RSOs
-# right-click that copy, Run with PowerShell. Change this one, in the repository: the program
-# replaces the server's copy with it when it starts.
+# Reads the ticket list (ticketList.json) from the location's server folder, writes the tickets to
+# tickets.txt on this computer, ready to file, then empties the list on the server.
+#
+# Scripts can't be run from the server, so RSOs copy this script from the location's server folder
+# to their own computer and run it there (right-click, Run with PowerShell). tickets.txt is written
+# next to the copy.
+#
+# setup.ps1 copies this script to the server folder once. When a location is set up, fill in
+# $ServerFolder below in that copy. Nothing ever replaces it, so to update it, replace it by hand
+# and fill in $ServerFolder again.
 #
 # The checkout program adds tickets to ticketList.json while this runs, so both take turns using
 # ticketList.json.lock: whoever creates the lock file may change the list, then deletes it.
 # Works with Windows PowerShell 5.1 and PowerShell 7. Keep this file plain ASCII.
 
+# The location's server folder, written out in full as RSOs' computers reach it, for example
+# '\\jus00adc1140\RSO_ComputerCheckouts\46-water-street'
+$ServerFolder = ''
+
 $ErrorActionPreference = 'Stop'
 
-# The location's server folder: the one this script is in.
-$TicketList = Join-Path $PSScriptRoot 'ticketList.json'
+# On this computer, next to the copy being run.
 $TicketsTxt = Join-Path $PSScriptRoot 'tickets.txt'
-$LockFile = "$TicketList.lock"
 $StaleLockMinutes = 2
 $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
@@ -91,7 +99,17 @@ function Format-Ticket($ticket, $rsoName) {
 }
 
 function Main {
-    $answer = Read-Host 'This will overwrite the current tickets.txt. Continue? (y/n)'
+    if (-not $ServerFolder) {
+        throw 'The server folder is not filled in. Ask IT to fill in $ServerFolder at the top of createTickets.ps1 in the location''s server folder, then copy it again.'
+    }
+    if (-not (Test-Path -LiteralPath $ServerFolder -PathType Container)) {
+        throw "Can't reach $ServerFolder. Check that GlobalProtect is connected (Canada East), then try again. If it still can't be reached, ask IT to check `$ServerFolder at the top of this script."
+    }
+    $script:TicketList = Join-Path $ServerFolder 'ticketList.json'
+    $script:LockFile = "$TicketList.lock"
+
+    Write-Host "Ticket list: $TicketList"
+    $answer = Read-Host "This will overwrite $TicketsTxt. Continue? (y/n)"
     if ($answer.Trim().ToLower() -ne 'y') {
         Write-Host 'Stopped. Nothing was changed.'
         return
@@ -120,7 +138,7 @@ function Main {
 
     Write-Host ''
     Write-Host "Done! $($tickets.Count) ticket(s) written to $TicketsTxt using RSO name: `"$rsoName`"" -ForegroundColor Green
-    Write-Host 'ticketList.json has been cleared.'
+    Write-Host "The ticket list on the server ($TicketList) has been cleared."
 }
 
 try {
