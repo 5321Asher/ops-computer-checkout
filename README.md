@@ -40,6 +40,8 @@ On the location's computer:
 
 ## Setting up a location
 
+Step-by-step guides with pictures, for the people setting up and running each location: **`setup_readme.pdf`** (installing and setting up), **`start_readme.pdf`** (starting the program each day) and **`usage_readme.pdf`** (using every feature of the checkout and admin pages).
+
 1. Clone the repository onto the location's computer:
    ```
    git clone https://github.com/5321Asher/ops-computer-checkout.git C:\equipment_checkout
@@ -50,7 +52,7 @@ On the location's computer:
 
    It saves both in `config.json`, copies `createTickets.ps1` to the server folder if it isn't there yet, then installs the program's modules with `npm ci` (like `npm install`, but exactly the versions in `package-lock.json`).
 3. Open `createTickets.ps1` in the server folder in Notepad, and fill in `$ServerFolder` at the top with the server folder's full path **as the RSOs' computers reach it** (it can be different from the path the location's computer uses), e.g. `$ServerFolder = '\\jus00adc1140\RSO_ComputerCheckouts\46-water-street'`. Save it.
-4. Start it: run **`npm start`** in the folder (type `cmd` in the folder's address bar in File Explorer and press Enter to open a Command Prompt there), then Ctrl+click the http://localhost:3000 link it prints to open the program in the browser. Double-clicking `start.cmd` also works, and opens the browser for you.
+4. Start it: double-click **`start.cmd`** in the folder. It opens http://localhost:3000 in the browser after a few seconds. Or run `npm start` in the folder (type `cmd` in the folder's address bar in File Explorer and press Enter to open a Command Prompt there), then Ctrl+click the http://localhost:3000 link it prints.
 
 Run setup again any time to change the name or the server folder. It never touches the records, or a `createTickets.ps1` that's already in the server folder.
 
@@ -73,11 +75,11 @@ The first version kept its files on the share in `\\jus00adc1140\library\Scripts
 - **Use that folder as the location's server folder** (only one location can). The tickets already in its `ticketList.json` are kept, the Excel copy's two record sheets are rebuilt (any other sheets are kept), and the new `createTickets.ps1` writes `tickets.txt` in the same format. Delete the old `createTickets.ps1` there before running setup, so setup puts the new one in its place, then fill in its `$ServerFolder`.
 - **Or use a new folder.** First turn any tickets left in the old `ticketList.json` into tickets with the old `createTickets.ps1`.
 
-The old version was opened as `index.html` from a folder. The new one is opened at **http://localhost:3000**.
+The old version was opened as `index.html` from a folder. The new one is opened at **http://localhost:3000**; `start.cmd` opens it for you.
 
 ## Daily use
 
-In the program's folder, run **`npm start`** (type `cmd` in the folder's address bar in File Explorer, press Enter, then type `npm start`), then Ctrl+click the http://localhost:3000 link it prints. Keep its window open while the program is in use; closing the window stops it. Double-clicking `start.cmd` does the same, and opens the browser for you.
+Double-click **`start.cmd`** in the program's folder. It starts the program and opens http://localhost:3000. Keep its window open while the program is in use; closing the window stops it. Or run `npm start` in the program's folder (type `cmd` in the folder's address bar in File Explorer, press Enter, then type `npm start`), then Ctrl+click the http://localhost:3000 link it prints.
 
 - **Checkout page** (`/`): check items out (customer, asset, location), and search and return the ones that are out. The items out are listed newest first, each card showing the customer's name with the asset, location and time below it. The asset can be anything; it's saved in capitals, and a `CSD` on the end is removed. **Return** asks to confirm first, showing the item, since a return can't be undone: Cancel, Escape or clicking outside the box leaves it checked out.
 - **Admin page** (`/admin.html`): everything checked out, the full history, today's numbers, and how the Excel file and ticket list on the server are doing.
@@ -165,6 +167,8 @@ Without `serverFolder` (or without `config.json`) the program still runs, but ke
 - **`npm run clear-db`**: VERY DANGEROUS. Deletes every record, both checked out and history. Stop the program first. It saves a copy as `checkouts-before-clear-<date>.db`, and only goes ahead if you type `CLEAR`.
 
 ## For developers
+
+For a full walkthrough of how the program works, with the key code, the workflows and the rules that keep records and tickets safe, see **`dev_readme.pdf`**.
 
 ```
 server.js            starts the program (reads config.json, opens the database, listens on 127.0.0.1:3000)

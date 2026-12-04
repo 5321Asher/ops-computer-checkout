@@ -1,5 +1,5 @@
 // Equipment Checkout: check equipment in and out at a location.
-// Start it with `npm start` (or start.cmd), then open http://localhost:3000.
+// Start it with start.cmd (or `npm start`), then open http://localhost:3000.
 //
 // The records (checkouts.db) are kept in this program's folder. The location's folder on the server
 // (serverFolder in config.json) gets an Excel copy of the records (checkouts.xlsx) and the ticket

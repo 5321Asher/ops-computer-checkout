@@ -84,7 +84,7 @@ function Main {
 
     Write-Host ''
     Write-Host 'Done!' -ForegroundColor Green
-    Write-Host "To start it, run npm start in $PSScriptRoot (or double-click start.cmd)."
+    Write-Host "To start it, double-click start.cmd (or run npm start in $PSScriptRoot)."
     if ($newTicketScript) {
         Write-Host ''
         Write-Host "One more step: open $ticketScript in Notepad and fill in `$ServerFolder at the top with this folder's full path, as the RSOs' computers reach it (for example $ExampleFolder)." -ForegroundColor Yellow
